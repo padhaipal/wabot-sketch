@@ -108,6 +108,19 @@ export const oversizeTextBlocked = meter.createCounter(
   },
 );
 
+// Outbound media WhatsApp accepted at send time but then failed to deliver
+// (a 'failed' status webhook carrying a media error, e.g. 131053 "Media
+// upload error"). Low-cardinality attributes only (code, media_type) to stay
+// inside the free-tier series budget; which media / stid / user is in the
+// matching "Media rejected" log line.
+export const mediaRejected = meter.createCounter(
+  'wabot.outbound.media_rejected',
+  {
+    description:
+      'Outbound media items WhatsApp failed to deliver after accepting the send.',
+  },
+);
+
 export function buildOversizeTextAttributes(
   path: 'sendMessage' | 'sendNotification',
 ): Record<string, string> {

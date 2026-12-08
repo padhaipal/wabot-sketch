@@ -19,6 +19,7 @@ import {
 } from '../../../../../otel/user-e2e.js';
 import { validateJobData } from '../../../../../validation/validate-job.js';
 import { StatusDto, StatusJobDto } from './status.dto.js';
+import { handleMediaRejection } from '../../../outbound/media-rejection.js';
 
 const logger = new Logger('StatusProcessor');
 const tracer = trace.getTracer('status-processor');
@@ -84,7 +85,7 @@ export const processStatus: Processor = async (job: Job): Promise<void> => {
               (e) =>
                 `${e.code ?? '?'}:${e.title ?? '?'}${
                   e.message ? `:${e.message}` : ''
-                }`,
+                }${e.error_data?.details ? `:${e.error_data.details}` : ''}`,
             )
             .join('|')}`
         : '';
@@ -94,6 +95,9 @@ export const processStatus: Processor = async (job: Job): Promise<void> => {
 
     if (status.status === 'delivered' || status.status === 'read') {
       await recordUserE2e(status);
+    }
+    if (status.status === 'failed' && status.errors?.length) {
+      await handleMediaRejection({ wamid: status.id, errors: status.errors });
     }
   } catch (error: unknown) {
     span.setStatus({

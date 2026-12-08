@@ -2,6 +2,12 @@ import { Type } from 'class-transformer';
 import { IsArray, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { OtelCarrierDto } from '../../../../../otel/otel.dto.js';
 
+export class StatusErrorDataDto {
+  @IsOptional()
+  @IsString()
+  details?: string;
+}
+
 export class StatusErrorDto {
   @IsOptional()
   code?: number;
@@ -13,6 +19,12 @@ export class StatusErrorDto {
   @IsOptional()
   @IsString()
   message?: string;
+
+  // Meta's specific reason (often more precise than title/message).
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => StatusErrorDataDto)
+  error_data?: StatusErrorDataDto;
 }
 
 export class StatusDto {

@@ -50,6 +50,11 @@ jest.mock('../../../../../otel/metrics', () => ({
   }),
 }));
 
+const mockHandleMediaRejection = jest.fn();
+jest.mock('../../../outbound/media-rejection', () => ({
+  handleMediaRejection: (...a: unknown[]) => mockHandleMediaRejection(...a),
+}));
+
 import { Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import { processStatus } from './status.processor';
@@ -173,6 +178,49 @@ describe('processStatus', () => {
     expect(logSpy).toHaveBeenCalledWith(
       'Status: delivered wamid=wamid.1 recipient=919999990001 errors=1:A|2:B:b-msg',
     );
+  });
+
+  it("appends error_data.details (Meta's specific reason) to the summary", async () => {
+    await processStatus(
+      makeJob({
+        ...validData,
+        status: {
+          ...baseStatus,
+          status: 'failed',
+          errors: [
+            {
+              code: 131053,
+              title: 'Media upload error',
+              error_data: { details: 'Unsupported image colour space' },
+            },
+          ],
+        },
+      }),
+    );
+    expect(logSpy).toHaveBeenCalledWith(
+      'Status: failed wamid=wamid.1 recipient=919999990001 errors=131053:Media upload error:Unsupported image colour space',
+    );
+  });
+
+  it('hands failed statuses with errors to the media-rejection tracker', async () => {
+    mockHandleMediaRejection.mockClear();
+    const errors = [{ code: 131053, title: 'Media upload error' }];
+    await processStatus(
+      makeJob({
+        ...validData,
+        status: { ...baseStatus, status: 'failed', errors },
+      }),
+    );
+    expect(mockHandleMediaRejection).toHaveBeenCalledWith({
+      wamid: 'wamid.1',
+      errors: [expect.objectContaining({ code: 131053 })],
+    });
+  });
+
+  it('does not call the media-rejection tracker for non-failed statuses', async () => {
+    mockHandleMediaRejection.mockClear();
+    await processStatus(makeJob(validData));
+    expect(mockHandleMediaRejection).not.toHaveBeenCalled();
   });
 
   it('empty errors array → no errors= suffix', async () => {

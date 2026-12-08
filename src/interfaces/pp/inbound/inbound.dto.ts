@@ -105,6 +105,18 @@ export class OutboundMediaItemDto {
   @IsOptional()
   @IsString()
   mime_type?: string;
+
+  // pp-sketch media_metadata row this item was sent from, and the lesson
+  // step that chose it. Observability only: logged and kept against the
+  // reply wamid so a later 'failed' status can name the media WhatsApp
+  // refused (and wabot can report it back to pp-sketch).
+  @IsOptional()
+  @IsString()
+  media_metadata_id?: string;
+
+  @IsOptional()
+  @IsString()
+  state_transition_id?: string;
 }
 
 export class SendMessageDto {

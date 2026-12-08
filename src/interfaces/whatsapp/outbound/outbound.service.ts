@@ -26,6 +26,7 @@ import {
 import { toLogId } from '../../../otel/pii.js';
 import type { OutboundMediaItemDto } from '../../pp/inbound/inbound.dto.js';
 import type { SendMessageResultDto } from './outbound.dto.js';
+import { recordSentMedia } from './media-rejection.js';
 
 const logger = new Logger('WhatsAppOutboundService');
 
@@ -483,7 +484,7 @@ async function extractReplyWamid(
     return body.messages?.[0]?.id ?? null;
   } catch {
     logger.warn(
-      `Could not parse reply wamid from WA response for user ${toLogId(user_id)} — user_e2e will not be recorded for this turn`,
+      `Could not parse reply wamid from WA response for user ${toLogId(user_id)} — user_e2e / sent-media tracking skipped for this item`,
     );
     return null;
   }
@@ -726,6 +727,11 @@ export async function sendMessage(opts: {
       };
     }
 
+    // Every item's reply wamid is read (the body can only be consumed once)
+    // so a later 'failed' status can be traced to the media that was sent.
+    const replyWamid = await extractReplyWamid(response, opts.user_id);
+    await recordSentMedia({ wamid: replyWamid, user_id: opts.user_id, item });
+
     // user_e2e is defined against the FIRST reply item of the turn
     // (time-to-first-response); later items of the same turn are ignored.
     if (
@@ -733,7 +739,7 @@ export async function sendMessage(opts: {
       originalTsMs !== undefined &&
       !Number.isNaN(originalTsMs)
     ) {
-      firstReplyWamid = await extractReplyWamid(response, opts.user_id);
+      firstReplyWamid = replyWamid;
       if (
         firstReplyWamid &&
         (await claimUserE2eTurn({
@@ -855,6 +861,12 @@ export async function sendNotification(opts: {
         error_code: errorCode,
       };
     }
+
+    await recordSentMedia({
+      wamid: await extractReplyWamid(response, opts.user_id),
+      user_id: opts.user_id,
+      item,
+    });
 
     await interItemDelay();
   }
