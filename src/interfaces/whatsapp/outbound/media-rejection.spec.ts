@@ -58,7 +58,8 @@ jest.mock('../../../otel/metrics', () => ({
 }));
 
 jest.mock('../../../otel/pii', () => ({
-  toLogId: (phone: string) => `u_${phone.slice(-4)}`,
+  toLogId: (id: string, p = 'u') =>
+    p === 'm' ? `m_hash(${id.length})` : `u_${id.slice(-4)}`,
 }));
 
 const mockReport = jest.fn();
@@ -116,7 +117,7 @@ describe('media-rejection', () => {
   it('recordSentMedia logs and stores wamid → media (hashed user, never the phone)', async () => {
     await send('wamid.A', '919999990001');
     expect(logSpy).toHaveBeenCalledWith(
-      `Sent media wamid=wamid.A type=image mmid=${MMID} stid=ा-image-letterImage-correct wa_media=wa-media-1 user=u_0001`,
+      `Sent media wamid=m_hash(7) type=image mmid=${MMID} stid=ा-image-letterImage-correct wa_media=wa-media-1 user=u_0001`,
     );
     expect(JSON.parse(store.get(sentMediaKey('wamid.A'))!)).toEqual({
       type: 'image',
@@ -144,7 +145,7 @@ describe('media-rejection', () => {
     await send('wamid.A', '919999990001');
     await handleMediaRejection({ wamid: 'wamid.A', errors: err131053 });
     expect(errorSpy).toHaveBeenCalledWith(
-      `Media rejected code=131053 type=image mmid=${MMID} stid=ा-image-letterImage-correct wa_media=wa-media-1 user=u_0001 wamid=wamid.A details="bad colour space"`,
+      `Media rejected code=131053 type=image mmid=${MMID} stid=ा-image-letterImage-correct wa_media=wa-media-1 user=u_0001 wamid=m_hash(7) details="bad colour space"`,
     );
     expect(mockMetricAdd).toHaveBeenCalledWith(1, {
       code: '131053',

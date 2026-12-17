@@ -145,7 +145,13 @@ const sdk = new NodeSDK({
   // traffic — wabot → pp-sketch is undici-driven and was invisible without
   // this addition.
   instrumentations: [
-    getNodeAutoInstrumentations(),
+    getNodeAutoInstrumentations({
+      // Redis keys embed phone numbers and message ids; record only the
+      // command name on spans, never its arguments.
+      '@opentelemetry/instrumentation-ioredis': {
+        dbStatementSerializer: (command) => command,
+      },
+    }),
     new UndiciInstrumentation(),
   ],
 });

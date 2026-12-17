@@ -14,8 +14,8 @@ describe('toLogId', () => {
   const HEX_64_ALT =
     'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
-  function freshToLogId(): (phone: string) => string {
-    let fn!: (phone: string) => string;
+  function freshToLogId(): (id: string, prefix?: 'u' | 'm') => string {
+    let fn!: (id: string, prefix?: 'u' | 'm') => string;
     jest.isolateModules(() => {
       // Synchronous require so the module-level key cache is fresh per test.
 
@@ -75,5 +75,13 @@ describe('toLogId', () => {
     delete process.env.LOG_PII_HMAC_KEY;
     expect(() => toLogId('911234567890')).not.toThrow();
     expect(toLogId('911234567890')).toBe(first);
+  });
+
+  it("hashes message ids with an 'm' prefix and never echoes the id", () => {
+    process.env.LOG_PII_HMAC_KEY = HEX_64;
+    // base64 of a fake phone number, the shape WhatsApp uses.
+    const wamid = 'wamid.HBgMOTE5OTk5OTk5OTk5FQ==';
+    const token = freshToLogId()(wamid, 'm');
+    expect(token).toMatch(/^m_[0-9a-f]{10}$/);
   });
 });

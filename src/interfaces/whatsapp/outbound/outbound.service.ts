@@ -606,7 +606,7 @@ export async function sendMessage(opts: {
   const baggageTestPhase = baggage?.getEntry(BAGGAGE_TEST_PHASE)?.value;
   if (originalTsMs === undefined || Number.isNaN(originalTsMs)) {
     logger.warn(
-      `Missing wabot.msg.ts_ms baggage in sendMessage for user ${toLogId(opts.user_id)}, wamid=${opts.wamid} — delivery latency metric will not be recorded`,
+      `Missing wabot.msg.ts_ms baggage in sendMessage for user ${toLogId(opts.user_id)}, wamid=${toLogId(opts.wamid, 'm')} — delivery latency metric will not be recorded`,
     );
   }
 
@@ -666,11 +666,11 @@ export async function sendMessage(opts: {
       }
       if (alreadySent) {
         logger.log(
-          `Inflight already claimed and sent for user ${toLogId(opts.user_id)}, wamid ${opts.wamid} — benign timeout race`,
+          `Inflight already claimed and sent for user ${toLogId(opts.user_id)}, wamid ${toLogId(opts.wamid, 'm')} — benign timeout race`,
         );
       } else {
         logger.warn(
-          `Inflight window expired (no delivery) for user ${toLogId(opts.user_id)}, wamid ${opts.wamid}`,
+          `Inflight window expired (no delivery) for user ${toLogId(opts.user_id)}, wamid ${toLogId(opts.wamid, 'm')}`,
         );
         recordDeliveryOutcome('inflight-expired');
       }

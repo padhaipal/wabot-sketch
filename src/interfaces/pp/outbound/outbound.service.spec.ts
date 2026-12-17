@@ -2,6 +2,10 @@
 // branch: missing env (base URL, API key), 2xx success log, 4xx error log,
 // 5xx error log, and fetch-reject (Error vs non-Error) returning 500.
 
+jest.mock('../../../otel/pii', () => ({
+  toLogId: (_id: string, p = 'u') => `${p}_hash`,
+}));
+
 import { Logger } from '@nestjs/common';
 import { sendMessage } from './outbound.service';
 
@@ -91,38 +95,32 @@ describe('pp/outbound.sendMessage', () => {
       const out = await sendMessage({ otel, message });
       expect(out).toBe(status);
     }
-    expect(logSpy).toHaveBeenCalledWith('PP accepted message wamid-1');
+    expect(logSpy).toHaveBeenCalledWith('PP accepted message m_hash');
   });
 
   it('on 4xx: logs error + returns the status', async () => {
     global.fetch = jest.fn().mockResolvedValue(makeResponse(404)) as never;
     expect(await sendMessage({ otel, message })).toBe(404);
-    expect(errorSpy).toHaveBeenCalledWith(
-      'PP returned 404 for message wamid-1',
-    );
+    expect(errorSpy).toHaveBeenCalledWith('PP returned 404 for message m_hash');
   });
 
   it('on 5xx (or unclassified ≥500): logs error + returns the status', async () => {
     global.fetch = jest.fn().mockResolvedValue(makeResponse(503)) as never;
     expect(await sendMessage({ otel, message })).toBe(503);
-    expect(errorSpy).toHaveBeenCalledWith(
-      'PP returned 503 for message wamid-1',
-    );
+    expect(errorSpy).toHaveBeenCalledWith('PP returned 503 for message m_hash');
   });
 
   it('on status 399 (boundary, neither 2xx nor 4xx) falls into the else branch', async () => {
     global.fetch = jest.fn().mockResolvedValue(makeResponse(399)) as never;
     expect(await sendMessage({ otel, message })).toBe(399);
-    expect(errorSpy).toHaveBeenCalledWith(
-      'PP returned 399 for message wamid-1',
-    );
+    expect(errorSpy).toHaveBeenCalledWith('PP returned 399 for message m_hash');
   });
 
   it('returns 500 + logs Error.message when fetch rejects with an Error', async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('econn')) as never;
     expect(await sendMessage({ otel, message })).toBe(500);
     expect(errorSpy).toHaveBeenCalledWith(
-      'PP request failed for message wamid-1: econn',
+      'PP request failed for message m_hash: econn',
     );
   });
 
@@ -130,7 +128,7 @@ describe('pp/outbound.sendMessage', () => {
     global.fetch = jest.fn().mockRejectedValue('plain-string') as never;
     expect(await sendMessage({ otel, message })).toBe(500);
     expect(errorSpy).toHaveBeenCalledWith(
-      'PP request failed for message wamid-1: plain-string',
+      'PP request failed for message m_hash: plain-string',
     );
   });
 });

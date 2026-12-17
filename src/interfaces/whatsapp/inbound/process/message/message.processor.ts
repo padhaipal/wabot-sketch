@@ -115,7 +115,7 @@ async function sendFallback(opts: {
       logger.log(`Fallback delivered for user ${toLogId(opts.userId)}`);
     } else {
       logger.warn(
-        `Fallback NOT delivered for user ${toLogId(opts.userId)}, wamid=${opts.wamid}, reason=${result.body.reason ?? 'unknown'}`,
+        `Fallback NOT delivered for user ${toLogId(opts.userId)}, wamid=${toLogId(opts.wamid, 'm')}, reason=${result.body.reason ?? 'unknown'}`,
       );
     }
   } catch (error: unknown) {
@@ -219,7 +219,7 @@ export const processMessage: Processor = async (job: Job): Promise<void> => {
     const wamid = message.id;
     const messageTimestampMs = parseInt(message.timestamp, 10) * 1000;
 
-    span.setAttribute('wamid', wamid);
+    span.setAttribute('wamid', toLogId(wamid, 'm'));
     span.setAttribute('message.type', message.type);
 
     // Attach the original WhatsApp message timestamp (and wamid) as W3C Baggage
@@ -234,7 +234,7 @@ export const processMessage: Processor = async (job: Job): Promise<void> => {
       userId.startsWith(loadTestPrefix);
     const baggage = (propagation.getBaggage(ctx) ?? propagation.createBaggage())
       .setEntry('wabot.msg.ts_ms', { value: String(messageTimestampMs) })
-      .setEntry('wabot.msg.wamid', { value: wamid })
+      .setEntry('wabot.msg.wamid', { value: toLogId(wamid, 'm') })
       .setEntry(BAGGAGE_LOAD_TEST, { value: isLoadTest ? 'true' : 'false' });
     const ctxWithBaggage = propagation.setBaggage(ctx, baggage);
 
@@ -259,7 +259,7 @@ export const processMessage: Processor = async (job: Job): Promise<void> => {
       }
 
       if (!isNew) {
-        logger.log(`Duplicate message ignored: wamid=${wamid}`);
+        logger.log(`Duplicate message ignored: wamid=${toLogId(wamid, 'm')}`);
         return;
       }
 
@@ -273,7 +273,7 @@ export const processMessage: Processor = async (job: Job): Promise<void> => {
         .catch((error: unknown) => {
           const detail = error instanceof Error ? error.message : String(error);
           logger.warn(
-            `Read/typing indicator failed for wamid=${wamid}: ${detail}`,
+            `Read/typing indicator failed for wamid=${toLogId(wamid, 'm')}: ${detail}`,
           );
         });
 
@@ -320,7 +320,7 @@ export const processMessage: Processor = async (job: Job): Promise<void> => {
 
       if (ppStatus >= 200 && ppStatus < 300) {
         logger.log(
-          `PP accepted message wamid=${wamid}, status=${String(ppStatus)}`,
+          `PP accepted message wamid=${toLogId(wamid, 'm')}, status=${String(ppStatus)}`,
         );
         messageE2eDuration.record(
           Date.now() - messageTimestampMs,
@@ -329,7 +329,9 @@ export const processMessage: Processor = async (job: Job): Promise<void> => {
         return;
       }
 
-      logger.error(`PP returned ${String(ppStatus)} for wamid=${wamid}`);
+      logger.error(
+        `PP returned ${String(ppStatus)} for wamid=${toLogId(wamid, 'm')}`,
+      );
       await sendFallback({ userId, wamid, ctx: ctxWithBaggage });
       messageE2eDuration.record(
         Date.now() - messageTimestampMs,
@@ -396,7 +398,7 @@ export const processMessageTimeout: Processor = async (
       logger.log(`Timeout fallback delivered for user ${toLogId(userId)}`);
     } else {
       logger.warn(
-        `Timeout fallback NOT delivered for user ${toLogId(userId)}, wamid=${wamid}, reason=${result.body.reason ?? 'unknown'}`,
+        `Timeout fallback NOT delivered for user ${toLogId(userId)}, wamid=${toLogId(wamid, 'm')}, reason=${result.body.reason ?? 'unknown'}`,
       );
     }
   } catch (error: unknown) {

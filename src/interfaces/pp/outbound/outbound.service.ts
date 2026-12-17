@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { toLogId } from '../../../otel/pii.js';
 import type { OtelCarrierDto } from '../../../otel/otel.dto.js';
 import type { MessageDto } from '../../whatsapp/inbound/process/message/message.dto.js';
 
@@ -40,21 +41,23 @@ export async function sendMessage(opts: {
     const status = response.status;
 
     if (status >= 200 && status < 300) {
-      logger.log(`PP accepted message ${opts.message.id}`);
+      logger.log(`PP accepted message ${toLogId(opts.message.id, 'm')}`);
     } else if (status >= 400 && status < 500) {
       logger.error(
-        `PP returned ${String(status)} for message ${opts.message.id}`,
+        `PP returned ${String(status)} for message ${toLogId(opts.message.id, 'm')}`,
       );
     } else {
       logger.error(
-        `PP returned ${String(status)} for message ${opts.message.id}`,
+        `PP returned ${String(status)} for message ${toLogId(opts.message.id, 'm')}`,
       );
     }
 
     return status;
   } catch (error: unknown) {
     const detail = error instanceof Error ? error.message : String(error);
-    logger.error(`PP request failed for message ${opts.message.id}: ${detail}`);
+    logger.error(
+      `PP request failed for message ${toLogId(opts.message.id, 'm')}: ${detail}`,
+    );
     return 500;
   }
 }

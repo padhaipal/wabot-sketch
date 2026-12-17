@@ -6,6 +6,7 @@ import {
   trace,
 } from '@opentelemetry/api';
 import type { Job, Processor } from 'bullmq';
+import { toLogId } from '../../../../../otel/pii.js';
 import type { OtelCarrier } from '../../../../../otel/otel.dto.js';
 import { connection } from '../../../../redis/queues.js';
 import {
@@ -53,7 +54,9 @@ async function recordUserE2e(status: StatusDto): Promise<void> {
     );
   } catch (error: unknown) {
     const detail = error instanceof Error ? error.message : String(error);
-    logger.warn(`user_e2e record failed for wamid=${status.id}: ${detail}`);
+    logger.warn(
+      `user_e2e record failed for wamid=${toLogId(status.id, 'm')}: ${detail}`,
+    );
   }
 }
 
@@ -75,7 +78,7 @@ export const processStatus: Processor = async (job: Job): Promise<void> => {
 
     const { status } = result.dto;
 
-    span.setAttribute('status.id', status.id);
+    span.setAttribute('status.id', toLogId(status.id, 'm'));
     span.setAttribute('status.status', status.status);
 
     const errSummary =
@@ -90,7 +93,7 @@ export const processStatus: Processor = async (job: Job): Promise<void> => {
             .join('|')}`
         : '';
     logger.log(
-      `Status: ${status.status} wamid=${status.id} recipient=${status.recipient_id}${errSummary}`,
+      `Status: ${status.status} wamid=${toLogId(status.id, 'm')} recipient=${toLogId(status.recipient_id)}${errSummary}`,
     );
 
     if (status.status === 'delivered' || status.status === 'read') {

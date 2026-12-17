@@ -74,7 +74,7 @@ export async function recordSentMedia(opts: {
     ...(item.mime_type ? { mime: item.mime_type } : {}),
   };
   logger.log(
-    `Sent media wamid=${opts.wamid ?? 'unknown'} type=${record.type} mmid=${record.mmid ?? 'unknown'} stid=${record.stid ?? 'unknown'} wa_media=${record.wa_media} user=${record.user}`,
+    `Sent media wamid=${opts.wamid ? toLogId(opts.wamid, 'm') : 'unknown'} type=${record.type} mmid=${record.mmid ?? 'unknown'} stid=${record.stid ?? 'unknown'} wa_media=${record.wa_media} user=${record.user}`,
   );
   if (!opts.wamid) return;
   try {
@@ -86,7 +86,7 @@ export async function recordSentMedia(opts: {
     );
   } catch (err) {
     logger.warn(
-      `sent-media record failed for wamid=${opts.wamid}: ${(err as Error).message}`,
+      `sent-media record failed for wamid=${toLogId(opts.wamid, 'm')}: ${(err as Error).message}`,
     );
   }
 }
@@ -117,7 +117,7 @@ export async function handleMediaRejection(opts: {
     record = raw ? (JSON.parse(raw) as SentMediaRecord) : null;
   } catch (err) {
     logger.warn(
-      `sent-media lookup failed for wamid=${opts.wamid}: ${(err as Error).message}`,
+      `sent-media lookup failed for wamid=${toLogId(opts.wamid, 'm')}: ${(err as Error).message}`,
     );
   }
 
@@ -126,7 +126,7 @@ export async function handleMediaRejection(opts: {
     media_type: record?.type ?? 'unknown',
   });
   logger.error(
-    `Media rejected code=${String(code)} type=${record?.type ?? 'unknown'} mmid=${record?.mmid ?? 'unknown'} stid=${record?.stid ?? 'unknown'} wa_media=${record?.wa_media ?? 'unknown'} user=${record?.user ?? 'unknown'} wamid=${opts.wamid} details="${detail ?? ''}"`,
+    `Media rejected code=${String(code)} type=${record?.type ?? 'unknown'} mmid=${record?.mmid ?? 'unknown'} stid=${record?.stid ?? 'unknown'} wa_media=${record?.wa_media ?? 'unknown'} user=${record?.user ?? 'unknown'} wamid=${toLogId(opts.wamid, 'm')} details="${detail ?? ''}"`,
   );
 
   if (!record?.mmid) return;
