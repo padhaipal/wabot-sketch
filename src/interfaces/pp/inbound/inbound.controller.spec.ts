@@ -337,7 +337,7 @@ describe('PpInboundController.uploadMedia', () => {
     expect(res.json).toHaveBeenCalledWith({ wa_media_url: 'wa://m/1' });
   });
 
-  it('forwards the ?user= query param as user_external_id', async () => {
+  it('forwards the X-User-External-Id header as user_external_id', async () => {
     const { res } = makeRes();
     mockWaUploadMedia.mockResolvedValue({ wa_media_url: 'wa://m/9' });
     await ctrl.uploadMedia(
@@ -352,6 +352,23 @@ describe('PpInboundController.uploadMedia', () => {
       expect.objectContaining({ user_external_id: '911000123456' }),
     );
     expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it('still accepts the old ?user= query param (transitional)', async () => {
+    const { res } = makeRes();
+    mockWaUploadMedia.mockResolvedValue({ wa_media_url: 'wa://m/9' });
+    await ctrl.uploadMedia(
+      req(Buffer.from('payload')) as never,
+      'image/png',
+      'image',
+      undefined,
+      res as never,
+      undefined,
+      '911000123456',
+    );
+    expect(mockWaUploadMedia).toHaveBeenCalledWith(
+      expect.objectContaining({ user_external_id: '911000123456' }),
+    );
   });
 
   it('otel query param: valid JSON record passes through to propagation.extract', async () => {
