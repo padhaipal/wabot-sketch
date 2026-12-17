@@ -20,10 +20,13 @@ function getKey(): Buffer {
   return cachedKey;
 }
 
-// HMAC-SHA256 of a phone number, truncated to 10 hex chars (40 bits).
+// HMAC-SHA256 of a phone number or message id, truncated to 10 hex chars (40 bits).
 // Same input always maps to the same token within a deployment, so cross-log
 // correlation works. Irreversible without the HMAC key.
-export function toLogId(phone: string): string {
-  const digest = createHmac('sha256', getKey()).update(phone).digest('hex');
-  return `u_${digest.slice(0, 10)}`;
+//
+// Pass 'm' for WhatsApp message ids: a raw wamid is base64 with the user's
+// phone number inside, so it must never reach logs or spans unhashed.
+export function toLogId(id: string, prefix: 'u' | 'm' = 'u'): string {
+  const digest = createHmac('sha256', getKey()).update(id).digest('hex');
+  return `${prefix}_${digest.slice(0, 10)}`;
 }

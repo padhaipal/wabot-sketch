@@ -86,7 +86,8 @@ jest.mock('../../../../../otel/baggage-keys', () => ({
 }));
 
 jest.mock('../../../../../otel/pii', () => ({
-  toLogId: (s: string) => `u_${s.slice(0, 4)}`,
+  toLogId: (s: string, p = 'u') =>
+    p === 'm' ? `m_hash(${s.length})` : `u_${s.slice(0, 4)}`,
 }));
 
 // --- Real imports under test --------------------------------------------
@@ -160,7 +161,7 @@ describe('processMessage — happy path', () => {
       {},
       'parent-ctx',
     );
-    expect(mockSpanSetAttribute).toHaveBeenCalledWith('wamid', 'wamid.1');
+    expect(mockSpanSetAttribute).toHaveBeenCalledWith('wamid', 'm_hash(7)');
     expect(mockSpanSetAttribute).toHaveBeenCalledWith('message.type', 'text');
     expect(mockConnSet).toHaveBeenCalled(); // dedupe
     expect(mockWaSendReadAndTyping).toHaveBeenCalledWith(
@@ -179,7 +180,7 @@ describe('processMessage — happy path', () => {
       load_test: 'false',
     });
     expect(logSpy).toHaveBeenCalledWith(
-      'PP accepted message wamid=wamid.1, status=200',
+      'PP accepted message wamid=m_hash(7), status=200',
     );
     expect(mockSpanEnd).toHaveBeenCalledTimes(1);
   });
@@ -252,7 +253,7 @@ describe('processMessage — early exits and fallback paths', () => {
     mockConnSet.mockResolvedValue(null);
     await processMessage(makeJob(validJobData));
     expect(logSpy).toHaveBeenCalledWith(
-      'Duplicate message ignored: wamid=wamid.1',
+      'Duplicate message ignored: wamid=m_hash(7)',
     );
     expect(mockPpSendMessage).not.toHaveBeenCalled();
     expect(mockMetricsRecord).not.toHaveBeenCalled();
@@ -321,7 +322,9 @@ describe('processMessage — early exits and fallback paths', () => {
     await expect(processMessage(makeJob(validJobData))).rejects.toThrow(
       'PP returned 500',
     );
-    expect(errorSpy).toHaveBeenCalledWith('PP returned 500 for wamid=wamid.1');
+    expect(errorSpy).toHaveBeenCalledWith(
+      'PP returned 500 for wamid=m_hash(7)',
+    );
     expect(mockMetricsRecord).toHaveBeenCalledWith(expect.any(Number), {
       outcome: 'fallback',
       load_test: 'false',

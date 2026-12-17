@@ -50,6 +50,10 @@ jest.mock('../../../../../otel/metrics', () => ({
   }),
 }));
 
+jest.mock('../../../../../otel/pii', () => ({
+  toLogId: (_id: string, p = 'u') => `${p}_hash`,
+}));
+
 const mockHandleMediaRejection = jest.fn();
 jest.mock('../../../outbound/media-rejection', () => ({
   handleMediaRejection: (...a: unknown[]) => mockHandleMediaRejection(...a),
@@ -121,13 +125,13 @@ describe('processStatus', () => {
 
   it('sets status.id + status.status span attrs and logs without errors when status.errors is absent', async () => {
     await processStatus(makeJob(validData));
-    expect(mockSpanSetAttribute).toHaveBeenCalledWith('status.id', 'wamid.1');
+    expect(mockSpanSetAttribute).toHaveBeenCalledWith('status.id', 'm_hash');
     expect(mockSpanSetAttribute).toHaveBeenCalledWith(
       'status.status',
       'delivered',
     );
     expect(logSpy).toHaveBeenCalledWith(
-      'Status: delivered wamid=wamid.1 recipient=919999990001',
+      'Status: delivered wamid=m_hash recipient=u_hash',
     );
     expect(mockSpanEnd).toHaveBeenCalledTimes(1);
   });
@@ -143,7 +147,7 @@ describe('processStatus', () => {
       }),
     );
     expect(logSpy).toHaveBeenCalledWith(
-      'Status: delivered wamid=wamid.1 recipient=919999990001 errors=131026:Undeliverable:oops',
+      'Status: delivered wamid=m_hash recipient=u_hash errors=131026:Undeliverable:oops',
     );
   });
 
@@ -158,7 +162,7 @@ describe('processStatus', () => {
       }),
     );
     expect(logSpy).toHaveBeenCalledWith(
-      'Status: delivered wamid=wamid.1 recipient=919999990001 errors=?:?',
+      'Status: delivered wamid=m_hash recipient=u_hash errors=?:?',
     );
   });
 
@@ -176,7 +180,7 @@ describe('processStatus', () => {
       }),
     );
     expect(logSpy).toHaveBeenCalledWith(
-      'Status: delivered wamid=wamid.1 recipient=919999990001 errors=1:A|2:B:b-msg',
+      'Status: delivered wamid=m_hash recipient=u_hash errors=1:A|2:B:b-msg',
     );
   });
 
@@ -198,7 +202,7 @@ describe('processStatus', () => {
       }),
     );
     expect(logSpy).toHaveBeenCalledWith(
-      'Status: failed wamid=wamid.1 recipient=919999990001 errors=131053:Media upload error:Unsupported image colour space',
+      'Status: failed wamid=m_hash recipient=u_hash errors=131053:Media upload error:Unsupported image colour space',
     );
   });
 
@@ -228,7 +232,7 @@ describe('processStatus', () => {
       makeJob({ ...validData, status: { ...baseStatus, errors: [] } }),
     );
     expect(logSpy).toHaveBeenCalledWith(
-      'Status: delivered wamid=wamid.1 recipient=919999990001',
+      'Status: delivered wamid=m_hash recipient=u_hash',
     );
   });
 
@@ -392,7 +396,7 @@ describe('processStatus — user_e2e recording', () => {
     mockGetdel.mockRejectedValue(new Error('redis down'));
     await expect(processStatus(makeJob(validData))).resolves.toBeUndefined();
     expect(warnSpy).toHaveBeenCalledWith(
-      'user_e2e record failed for wamid=wamid.1: redis down',
+      'user_e2e record failed for wamid=m_hash: redis down',
     );
     expect(mockUserE2eRecord).not.toHaveBeenCalled();
   });

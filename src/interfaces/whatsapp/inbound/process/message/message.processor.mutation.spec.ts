@@ -83,7 +83,8 @@ jest.mock('../../../../../otel/baggage-keys', () => ({
 }));
 
 jest.mock('../../../../../otel/pii', () => ({
-  toLogId: (s: string) => `u_${s.slice(0, 4)}`,
+  toLogId: (s: string, p = 'u') =>
+    p === 'm' ? `m_hash(${s.length})` : `u_${s.slice(0, 4)}`,
 }));
 
 import { Logger } from '@nestjs/common';
@@ -148,7 +149,7 @@ describe('baggage entries — exact key/value strings', () => {
       value: '1700000000000',
     });
     expect(mockSetEntry).toHaveBeenCalledWith('wabot.msg.wamid', {
-      value: 'wamid.1',
+      value: 'm_hash(7)',
     });
   });
 });
@@ -232,7 +233,7 @@ describe('ppStatus 2xx boundary', () => {
         load_test: 'false',
       });
       expect(logSpy).toHaveBeenCalledWith(
-        `PP accepted message wamid=wamid.1, status=${String(status)}`,
+        `PP accepted message wamid=m_hash(7), status=${String(status)}`,
       );
     },
   );
@@ -294,7 +295,7 @@ describe('processMessage — fallback log subject is wamid not userId', () => {
     await expect(processMessage(makeJob(validJobData))).rejects.toThrow();
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringMatching(
-        /Fallback NOT delivered for user u_9199, wamid=wamid\.1, reason=whatsapp-error/,
+        /Fallback NOT delivered for user u_9199, wamid=m_hash\(7\), reason=whatsapp-error/,
       ),
     );
   });
@@ -315,7 +316,7 @@ describe('processMessageTimeout — exact log strings', () => {
     );
   });
 
-  it('not-delivered with reason: "Timeout fallback NOT delivered for user u_…, wamid=wamid.42, reason=…"', async () => {
+  it('not-delivered with reason: "Timeout fallback NOT delivered for user u_…, wamid=m_hash(8), reason=…"', async () => {
     mockWaSendMessage.mockResolvedValue({
       body: { delivered: false, reason: 'inflight-expired' },
     });
@@ -327,7 +328,7 @@ describe('processMessageTimeout — exact log strings', () => {
       }),
     );
     expect(warnSpy).toHaveBeenCalledWith(
-      'Timeout fallback NOT delivered for user u_9199, wamid=wamid.42, reason=inflight-expired',
+      'Timeout fallback NOT delivered for user u_9199, wamid=m_hash(8), reason=inflight-expired',
     );
   });
 
