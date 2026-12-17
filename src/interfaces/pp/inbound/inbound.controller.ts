@@ -197,12 +197,16 @@ export class PpInboundController {
     @Headers('x-media-type') mediaType: string | undefined,
     @Query('otel') otelParam: string | undefined,
     @Res() response: Response,
-    // Owner of the media when user-scoped; body is raw bytes so this rides
-    // the query string like `otel`. Deliberately LAST: existing specs call
-    // this method positionally, and Nest binds params by decorator, not
-    // position, so appending keeps those call sites valid.
-    @Query('user') userExternalId: string | undefined,
+    // Owner of the media when user-scoped, so the load-test check below can
+    // run here. A header, not the query string: tracing records URLs and
+    // this is a phone number. Deliberately LAST: existing specs call this
+    // method positionally; Nest binds params by decorator, not position.
+    @Headers('x-user-external-id') userExternalId: string | undefined,
+    // TRANSITIONAL: old pp-sketch sends the owner as ?user=. Remove once
+    // production pp-sketch sends the header.
+    @Query('user') legacyUserExternalId?: string,
   ): Promise<void> {
+    const ownerExternalId = userExternalId ?? legacyUserExternalId;
     const rawBody = request.rawBody;
     if (!Buffer.isBuffer(rawBody)) {
       logger.warn('uploadMedia rejecting: rawBody is not a Buffer');
@@ -256,7 +260,7 @@ export class PpInboundController {
           data: rawBody,
           content_type: contentType,
           media_type: mediaType,
-          user_external_id: userExternalId,
+          user_external_id: ownerExternalId,
         }),
       );
 
