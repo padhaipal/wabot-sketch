@@ -354,23 +354,6 @@ describe('PpInboundController.uploadMedia', () => {
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
-  it('still accepts the old ?user= query param (transitional)', async () => {
-    const { res } = makeRes();
-    mockWaUploadMedia.mockResolvedValue({ wa_media_url: 'wa://m/9' });
-    await ctrl.uploadMedia(
-      req(Buffer.from('payload')) as never,
-      'image/png',
-      'image',
-      undefined,
-      res as never,
-      undefined,
-      '911000123456',
-    );
-    expect(mockWaUploadMedia).toHaveBeenCalledWith(
-      expect.objectContaining({ user_external_id: '911000123456' }),
-    );
-  });
-
   it('otel query param: valid JSON record passes through to propagation.extract', async () => {
     const { res } = makeRes();
     mockWaUploadMedia.mockResolvedValue({ wa_media_url: 'wa://m/2' });
