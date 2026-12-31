@@ -1205,3 +1205,54 @@ describe('sendMessage — flow payload shape', () => {
     expect(data.options[0].description.length).toBe(300);
   });
 });
+
+// ─── interactive list (field-device child picker) ────────────────────────────
+
+describe('sendMessage — list payload shape', () => {
+  it('sends one section with every row, omitting an absent description', async () => {
+    const fetchSpy = jest.fn().mockResolvedValue(mockResponse({ status: 200 }));
+    global.fetch = fetchSpy as never;
+    await sendMessage({
+      user_id: '919999990001',
+      wamid: 'wamid.1',
+      consecutive: true,
+      media: [
+        {
+          type: 'list',
+          list: {
+            body: 'Who is reading?',
+            button: 'Choose',
+            rows: [
+              { id: 'child:pick:1', title: 'Insha', description: 'Age 6' },
+              { id: 'child:pick:2', title: 'Ravi' },
+            ],
+          },
+        } as any,
+      ],
+    });
+    const body = JSON.parse(
+      (fetchSpy.mock.calls[0][1] as RequestInit).body as string,
+    ) as Record<string, unknown>;
+    expect(body).toEqual({
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: '919999990001',
+      type: 'interactive',
+      interactive: {
+        type: 'list',
+        body: { text: 'Who is reading?' },
+        action: {
+          button: 'Choose',
+          sections: [
+            {
+              rows: [
+                { id: 'child:pick:1', title: 'Insha', description: 'Age 6' },
+                { id: 'child:pick:2', title: 'Ravi' },
+              ],
+            },
+          ],
+        },
+      },
+    });
+  });
+});

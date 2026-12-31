@@ -311,6 +311,31 @@ function buildWaPayload(opts: {
     };
   }
 
+  if (opts.item.type === 'list') {
+    // Caps are enforced by OutboundListDto (a longer value is a caller bug).
+    const list = opts.item.list!;
+    return {
+      ...base,
+      type: 'interactive',
+      interactive: {
+        type: 'list',
+        body: { text: list.body },
+        action: {
+          button: list.button,
+          sections: [
+            {
+              rows: list.rows.map((row) => ({
+                id: row.id,
+                title: row.title,
+                ...(row.description && { description: row.description }),
+              })),
+            },
+          ],
+        },
+      },
+    };
+  }
+
   const mediaObject = opts.item.url?.startsWith('http')
     ? { link: opts.item.url }
     : { id: opts.item.url };

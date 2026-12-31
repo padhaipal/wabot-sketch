@@ -71,9 +71,25 @@ export class NfmReplyDto {
   response_json!: string;
 }
 
+// The row a user tapped in an interactive list (`id` is the one we sent, but
+// it still comes from the user's device: pp-sketch validates it).
+export class ListReplyDto {
+  @IsString()
+  id!: string;
+
+  @IsOptional()
+  @IsString()
+  title?: string;
+}
+
 export class InteractiveDto {
   @IsString()
-  type!: string; // 'nfm_reply' is the only variant forwarded
+  type!: string; // 'nfm_reply' or 'list_reply'
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ListReplyDto)
+  list_reply?: ListReplyDto;
 
   @IsOptional()
   @ValidateNested()
