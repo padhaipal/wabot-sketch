@@ -10,6 +10,7 @@ import {
   ArrayMinSize,
   ArrayMaxSize,
   MaxLength,
+  MinLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { OtelCarrierDto } from '../../../otel/otel.dto.js';
@@ -81,12 +82,55 @@ export class OutboundFlowDto {
   data!: OutboundFlowDataPayloadDto;
 }
 
+// One tappable row of an interactive list. Meta caps: title 24 chars,
+// description 72, id 200.
+export class OutboundListRowDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  id!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(24)
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(72)
+  description?: string;
+}
+
+// Payload for a `list` media item — becomes an interactive/list Cloud API
+// message (single section). Meta allows 10 rows in total. Mirror of
+// pp-sketch's OutboundListData.
+export class OutboundListDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(4096)
+  body!: string;
+
+  // Label of the button that opens the list.
+  @IsString()
+  @MinLength(1)
+  @MaxLength(20)
+  button!: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => OutboundListRowDto)
+  rows!: OutboundListRowDto[];
+}
+
 export class OutboundMediaItemDto {
-  @IsIn(['audio', 'video', 'image', 'sticker', 'text', 'flow'])
-  type!: 'audio' | 'video' | 'image' | 'sticker' | 'text' | 'flow';
+  @IsIn(['audio', 'video', 'image', 'sticker', 'text', 'flow', 'list'])
+  type!: 'audio' | 'video' | 'image' | 'sticker' | 'text' | 'flow' | 'list';
 
   @ValidateIf(
-    (o: OutboundMediaItemDto) => o.type !== 'text' && o.type !== 'flow',
+    (o: OutboundMediaItemDto) =>
+      o.type !== 'text' && o.type !== 'flow' && o.type !== 'list',
   )
   @IsString()
   url?: string;
@@ -100,6 +144,12 @@ export class OutboundMediaItemDto {
   @ValidateNested()
   @Type(() => OutboundFlowDto)
   flow?: OutboundFlowDto;
+
+  @ValidateIf((o: OutboundMediaItemDto) => o.type === 'list')
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => OutboundListDto)
+  list?: OutboundListDto;
 
   // Optional MIME type hint (informational). Stickers are sent with type='sticker' explicitly.
   @IsOptional()

@@ -152,3 +152,7 @@ export class UploadMediaResultDto {
   documented drift with the runtime builder) and 'interactive'.
 - New wire classes for flow sends: `WaInteractiveDto`, `WaInteractiveActionDto`,
   `WaFlowParametersDto`, `WaFlowActionPayloadDto`.
+
+## List items (2026-12)
+
+`type: 'list'` media items (`OutboundListDto`: body, button, 1–10 rows) go out as an interactive list message with one section. The tapped row comes back as an inbound `interactive` message of type `list_reply` and is forwarded to pp-sketch unchanged. Used by the field-device child picker (pp-sketch `src/docs/field-devices.md`).
